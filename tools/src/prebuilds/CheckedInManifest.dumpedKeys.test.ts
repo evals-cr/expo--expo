@@ -189,6 +189,25 @@ for (const { object, key, fallback, nonDefault, hint, term = key } of DEFAULTS) 
   }
 }
 
+it('dumped keys: accepts package cxxLanguageStandard "c++20", the standard et prebuild applies', () => {
+  const manifest = dump();
+  setKey(manifest, 'cxxLanguageStandard', 'c++20');
+  check(manifest);
+});
+
+for (const value of ['c++17', 'gnu++20']) {
+  it(`dumped keys: rejects package cxxLanguageStandard ${JSON.stringify(value)} and names C++20`, () => {
+    const manifest = dump();
+    setKey(manifest, 'cxxLanguageStandard', value);
+    rejects(
+      manifest,
+      new RegExp(
+        `declares cxxLanguageStandard ${escape(JSON.stringify(value))}, but et prebuild always compiles C\\+\\+ as C\\+\\+20\\. Set cxxLanguageStandard to \\.cxx20, or remove it from the Package\\(\\.\\.\\.\\) call in Package\\.swift\\.$`
+      )
+    );
+  });
+}
+
 const MACRO_PLUGIN_FLAGS = [
   '-Xfrontend',
   '-load-plugin-executable',

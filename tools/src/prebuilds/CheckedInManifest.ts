@@ -299,6 +299,8 @@ type DumpedKeyRule =
       /** What SwiftPM dumps when the manifest leaves the key out. A rule without a default
        * rejects the key whenever it is present. */
       default?: unknown;
+      /** The value et prebuild applies itself, so the manifest may also state it. */
+      applied?: unknown;
       what: (value: unknown, owner: DumpedOwner, key: string) => string;
       how: string;
     };
@@ -335,8 +337,9 @@ const PACKAGE_KEYS: DumpedKeyRules = {
   },
   cxxLanguageStandard: {
     default: null,
-    what: declares('but et prebuild does not apply it and always compiles C++ as C++20.'),
-    how: 'Remove cxxLanguageStandard from the Package(...) call in Package.swift.',
+    applied: 'c++20',
+    what: declares('but et prebuild always compiles C++ as C++20.'),
+    how: 'Set cxxLanguageStandard to .cxx20, or remove it from the Package(...) call in Package.swift.',
   },
   pkgConfig: {
     default: null,
@@ -459,7 +462,11 @@ function checkDumpedKeys(
       );
     }
     const rule = rules[key];
-    if (rule === 'supported' || ('default' in rule && isDeepStrictEqual(value, rule.default))) {
+    if (
+      rule === 'supported' ||
+      ('default' in rule && isDeepStrictEqual(value, rule.default)) ||
+      ('applied' in rule && isDeepStrictEqual(value, rule.applied))
+    ) {
       continue;
     }
     throw fail(rule.what(value, owner, key), rule.how);
