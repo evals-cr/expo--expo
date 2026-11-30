@@ -412,6 +412,80 @@ public class AudioPlaylist: SharedRef<AVQueuePlayer>, Playable, LockScreenPlayab
     play(at: currentRate)
   }
 
+  func handleMediaServicesReset() {
+    let shouldResume = wasPlaying
+    let index = currentTrackIndex
+    let savedTime = currentTime
+    let hadCurrentItem = ref.currentItem != nil
+    let hadTimeObserver = timeToken != nil
+    let volume = ref.volume
+    let isMuted = ref.isMuted
+
+    teardownPlayer()
+
+    ref = AVQueuePlayer()
+    ref.volume = volume
+    ref.isMuted = isMuted
+    ref.actionAtItemEnd = loopMode == .single ? .pause : .advance
+    setupPublisher()
+    if hadTimeObserver {
+      registerTimeObserver()
+    }
+
+    // A playlist that played to its end has no current item. Do not load its last track again.
+    guard hadCurrentItem else {
+      playerItems = [AVPlayerItem?](repeating: nil, count: sources.count)
+      return
+    }
+
+    rebuildPlaylist(startingAt: index)
+    guard let item = ref.currentItem else {
+      return
+    }
+
+    item.publisher(for: \.status)
+      .filter { $0 == .readyToPlay }
+      .first()
+      .sink { [weak self, weak item] _ in
+        guard let self else {
+          return
+        }
+        self.wasPlaying = false
+        guard self.ref.currentItem === item else {
+          return
+        }
+        self.restorePlaybackState(time: savedTime, shouldResume: shouldResume)
+      }
+      .store(in: &cancellables)
+  }
+
+  private func teardownPlayer() {
+    ref.currentItem?.cancelPendingSeeks()
+    if let timeToken {
+      ref.removeTimeObserver(timeToken)
+      self.timeToken = nil
+    }
+    cancellables.removeAll()
+    ref.pause()
+  }
+
+  private func restorePlaybackState(time: Double, shouldResume: Bool) {
+    let canSeek = time > 0 && time.isFinite && (duration <= 0 || time < duration)
+    guard canSeek else {
+      if shouldResume {
+        play(at: currentRate)
+      }
+      return
+    }
+    let cmTime = CMTime(seconds: time, preferredTimescale: CMTimeScale(NSEC_PER_SEC))
+    ref.seek(to: cmTime) { [weak self] _ in
+      guard let self, shouldResume else {
+        return
+      }
+      self.play(at: self.currentRate)
+    }
+  }
+
   public override func sharedObjectWillRelease() {
     ref.currentItem?.cancelPendingSeeks()
     owningRegistry?.remove(self)

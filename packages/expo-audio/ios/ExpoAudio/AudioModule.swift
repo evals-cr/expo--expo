@@ -746,6 +746,13 @@ public class AudioModule: Module {
       }
       player.handleMediaServicesReset()
     }
+
+    registry.allPlaylists.values.forEach { playlist in
+      if playlist.isPlaying {
+        playlist.wasPlaying = true
+      }
+      playlist.handleMediaServicesReset()
+    }
   }
 
   private func reconfigureAudioSession() {
