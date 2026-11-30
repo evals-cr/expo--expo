@@ -1,8 +1,8 @@
 import { requireNativeView } from 'expo';
 import type { ColorValue, StyleProp, ViewStyle } from 'react-native';
 
-import { createViewModifierEventListener } from '../modifiers/utils';
 import type { CommonViewModifierProps } from '../types';
+import { withModifierProps } from '../utils';
 
 /**
  * The type of chart to display.
@@ -223,17 +223,10 @@ const ChartNativeView: React.ComponentType<ChartProps> = requireNativeView('Expo
 export function Chart({
   style,
   data,
-  modifiers,
   referenceLines,
   ...props
 }: ChartProps & { style?: StyleProp<ViewStyle> }) {
   return (
-    <ChartNativeView
-      data={data}
-      referenceLines={referenceLines}
-      modifiers={modifiers}
-      {...(modifiers ? createViewModifierEventListener(modifiers) : undefined)}
-      {...props}
-    />
+    <ChartNativeView data={data} referenceLines={referenceLines} {...withModifierProps(props)} />
   );
 }

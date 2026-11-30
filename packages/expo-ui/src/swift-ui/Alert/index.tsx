@@ -1,9 +1,8 @@
-import { requireOptionalNative } from 'expo';
 import type { NativeSyntheticEvent } from 'react-native';
 
 import { Slot } from '../SlotView';
-import { createViewModifierEventListener } from '../modifiers/utils';
 import { type CommonViewModifierProps } from '../types';
+import { requireExpoUIView, withModifierProps } from '../utils';
 
 /**
  * Props of the `Alert` component.
@@ -32,10 +31,7 @@ type NativeAlertProps = Omit<AlertProps, 'onIsPresentedChange'> & {
   onIsPresentedChange?: (event: NativeSyntheticEvent<{ isPresented: boolean }>) => void;
 };
 
-// Only iOS has native views in `expo.packages`. Android also loads this file
-// (through `@expo/ui/swift-ui`), and there `requireNative` would throw.
-const AlertNativeView: React.ComponentType<NativeAlertProps> =
-  requireOptionalNative('@expo/ui')?.AlertView;
+const AlertNativeView = requireExpoUIView<NativeAlertProps>('AlertView');
 
 /**
  * The component visible all the time that triggers the alert presentation.
@@ -64,7 +60,7 @@ function Message(props: { children: React.ReactNode }) {
  * @see Official [SwiftUI documentation](https://developer.apple.com/documentation/swiftui/view/alert(_:ispresented:actions:message:)).
  */
 function Alert(props: AlertProps) {
-  const { onIsPresentedChange, modifiers, children, ...restProps } = props;
+  const { onIsPresentedChange, children, ...restProps } = props;
 
   const handleIsPresentedChange = (event: NativeSyntheticEvent<{ isPresented: boolean }>) => {
     onIsPresentedChange?.(event.nativeEvent.isPresented);
@@ -72,9 +68,7 @@ function Alert(props: AlertProps) {
 
   return (
     <AlertNativeView
-      {...(modifiers ? createViewModifierEventListener(modifiers) : undefined)}
-      modifiers={modifiers}
-      {...restProps}
+      {...withModifierProps(restProps)}
       onIsPresentedChange={handleIsPresentedChange}>
       {children}
     </AlertNativeView>

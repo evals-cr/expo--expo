@@ -1,7 +1,7 @@
 import { requireNativeView } from 'expo';
 
-import { createViewModifierEventListener } from '../modifiers/utils';
 import { type Alignment, type CommonViewModifierProps } from '../types';
+import { withModifierProps } from '../utils';
 
 export interface ZStackProps extends CommonViewModifierProps {
   children: React.ReactNode;
@@ -17,12 +17,5 @@ const ZStackNativeView: React.ComponentType<ZStackProps> = requireNativeView(
 );
 
 export function ZStack(props: ZStackProps) {
-  const { modifiers, ...restProps } = props;
-  return (
-    <ZStackNativeView
-      modifiers={modifiers}
-      {...(modifiers ? createViewModifierEventListener(modifiers) : undefined)}
-      {...restProps}
-    />
-  );
+  return <ZStackNativeView {...withModifierProps(props)} />;
 }

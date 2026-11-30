@@ -1,6 +1,7 @@
 import { requireNativeView } from 'expo';
 
 import { type CommonViewModifierProps } from '../types';
+import { withModifierProps } from '../utils';
 
 export interface DividerProps extends CommonViewModifierProps {}
 
@@ -14,5 +15,5 @@ const DividerNativeView: React.ComponentType<DividerProps> = requireNativeView(
  * A visual element that can be used to separate other content.
  */
 export function Divider(props: DividerProps) {
-  return <DividerNativeView {...props} />;
+  return <DividerNativeView {...withModifierProps(props)} />;
 }
